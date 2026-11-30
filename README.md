@@ -100,4 +100,8 @@ roles (403), logout, CRUD, validaciones 400, compra → stock → historial, ais
 La persistencia tras reiniciar puede verificarse con el perfil H2 en archivo; las pruebas automatizadas usan H2 en memoria.
 Ver `docs/PRUEBAS_INTEGRACION.md`.
 
+## Rúbrica y preparación de la presentación
+
+La relación entre los indicadores IE3, su implementación y las evidencias está en [`docs/RUBRICA_IE3.md`](docs/RUBRICA_IE3.md). La guía incluye el flujo de demostración desde el frontend hasta MySQL y la verificación de persistencia después de reiniciar.
+
 > Repositorio actualizado para entrega.

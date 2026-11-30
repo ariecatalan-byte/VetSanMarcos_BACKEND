@@ -1,6 +1,6 @@
 # Pruebas de integración del backend
 
-Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto completo de Spring, la configuración real de seguridad (JWT y roles), MockMvc y H2 en memoria con datos de prueba. Ejecutar desde la raíz del backend con `mvn test`.
+Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto completo de Spring, la configuración real de seguridad (JWT y roles), MockMvc y H2 en memoria con datos de prueba. Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
 
 | # | Método de prueba | Verifica |
 |---|---|---|
@@ -28,6 +28,30 @@ Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto
 
 ## Resultado de la última ejecución
 
-`mvn test` — **21 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas.**
+`.\mvnw.cmd test` — **21 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas.**
 
-Las pruebas usan H2 en memoria; no demuestran por sí solas la persistencia tras reiniciar una instancia real ni la conexión con MySQL. La persistencia duradera se puede comprobar con el perfil H2 en archivo o una instancia MySQL configurada.
+Las pruebas automatizadas usan H2 en memoria; por sí solas no demuestran persistencia tras reiniciar una instancia ni la conexión con MySQL. Esa verificación se documenta por separado abajo.
+
+## Verificación de persistencia en MySQL
+
+**Resultado verificado el 30 de noviembre de 2026:** se inició una instancia aislada del backend en el puerto `8081`, conectada a un esquema temporal de MySQL (`vsm_persistence_check`) para no modificar la base de datos de uso diario. Se inició sesión con el usuario de demostración, se creó una orden de prueba rechazada (sin descontar stock), se comprobó su presencia en `GET /api/v1/ordenes/mis`, se reinició el backend conservando el esquema y se volvió a iniciar sesión. La orden `16`, con un detalle y total de `$4.200`, siguió presente en el historial tras el reinicio. Finalmente se eliminó el esquema temporal.
+
+Esto demuestra persistencia entre reinicios en MySQL. Las pruebas automatizadas anteriores continúan usando H2 en memoria; la prueba en MySQL fue manual y aislada.
+
+Para repetir la comprobación en un entorno local, configura MySQL y el `.env` del backend, registra una compra desde la tienda o Swagger y consulta:
+
+```sql
+SELECT id, usuario_id, fecha, estado, total
+FROM ordenes
+ORDER BY id DESC;
+
+SELECT orden_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal
+FROM detalle_orden
+ORDER BY id DESC;
+
+SELECT id, nombre, stock
+FROM productos
+ORDER BY id;
+```
+
+Reinicia el backend, autentícate con el mismo usuario y consulta `/api/v1/ordenes/mis`. La orden y sus detalles deben continuar en MySQL; una compra aprobada debe reflejar también la disminución de stock.
