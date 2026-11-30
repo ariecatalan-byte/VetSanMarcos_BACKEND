@@ -6,7 +6,7 @@ Frontend: [`VetSanMarcos`](https://github.com/ariecatalan-byte/VetSanMarcos).
 
 ## Cómo ejecutarlo
 
-Requiere JDK 17+ y Maven. Esta carpeta es la raíz del proyecto (donde está `pom.xml`).
+Requiere JDK 17+. El Maven Wrapper (`mvnw.cmd` en Windows) descarga y usa la versión de Maven del proyecto, así que no necesitas instalar Maven. Esta carpeta es la raíz del proyecto (donde está `pom.xml`).
 
 ```bash
 cp .env.example .env     # y edita los valores (el .env NO se sube a GitHub)
@@ -15,13 +15,13 @@ cp .env.example .env     # y edita los valores (el .env NO se sube a GitHub)
 **Opción A — MySQL** (por defecto): crea el servidor MySQL y pon `DB_USER`/`DB_PASSWORD` en `.env` (la BD `vetsanmarcos` se crea sola).
 
 ```bash
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 **Opción B — H2 en archivo** (sin MySQL; los datos persisten en `./data/`):
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=h2
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
 ```
 
 - API: `http://localhost:8080/api/v1` · Swagger: `http://localhost:8080/swagger-ui.html`
@@ -92,7 +92,7 @@ Respuestas JSON; códigos: 200, 201 (creado), 204 (eliminado/logout), 400 (valid
 ## Pruebas
 
 ```bash
-mvn test        # pruebas de integración (MockMvc + H2 en memoria) → ApiIntegrationTest
+.\mvnw.cmd test # pruebas de integración (MockMvc + H2 en memoria) → ApiIntegrationTest
 ```
 
 Cubren: catálogo público, login correcto/incorrecto, cookie HttpOnly y renovación de sesión, bloqueo, registro, 401 sin token/token inválido,
