@@ -1,8 +1,8 @@
 package com.vetsanmarcos.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -15,35 +15,32 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 100)
     private String nombre;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, unique = true, length = 120)
+    private String email;
+
+    @Column(nullable = false)
+    @JsonIgnore
+    private String password;
+
     private String apellido;
 
-    private LocalDate fechaNacimiento;
-
-    @Column(length = 30)
     private String genero;
-
-    @Column(nullable = false, unique = true, length = 100)
-    private String correo;
-
-    /** Hash BCrypt (nunca texto plano). */
-    @Column(nullable = false, length = 100)
-    private String password;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Rol rol;
 
-    @Column(length = 300)
+    private LocalDate fechaNacimiento;
+
+    private String telefono;
+
     private String direccion;
 
-    @Column(length = 100)
     private String region;
 
-    @Column(length = 100)
     private String comuna;
 
     @Column(nullable = false)
@@ -61,7 +58,10 @@ public class Usuario {
     private LocalDateTime fechaCreacion;
 
     @PrePersist
-    void prePersist() {
+    public void prePersist() {
         if (fechaCreacion == null) fechaCreacion = LocalDateTime.now();
+        if (intentosFallidos == null) intentosFallidos = 0;
+        if (bloqueado == null) bloqueado = false;
+        if (activo == null) activo = true;
     }
 }

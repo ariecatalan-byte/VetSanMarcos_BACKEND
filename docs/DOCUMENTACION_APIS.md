@@ -1,5 +1,7 @@
 # Documentación de APIs — Vet San Marcos
 
+> **Versión actual:** Este documento conserva detalles de la iteración anterior (`/ordenes`). El backend integrado actual usa `/boletas`. Para las rutas y contratos vigentes, consulta [`../GUIA_TECNICA_PROFESOR.md`](../GUIA_TECNICA_PROFESOR.md), [`../README.md`](../README.md) y Swagger en `http://localhost:8080/swagger-ui.html`.
+
 **Curso:** DSY1104 — Desarrollo de Software  
 **Versión:** 1.0  
 **Fecha:** 22 de noviembre de 2026  

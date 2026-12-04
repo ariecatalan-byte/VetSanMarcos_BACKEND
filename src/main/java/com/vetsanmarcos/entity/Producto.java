@@ -2,6 +2,7 @@ package com.vetsanmarcos.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "productos")
@@ -12,20 +13,16 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 150)
     private String nombre;
 
-    @Column(length = 60)
+    @Column(length = 1000)
+    private String descripcion;
+
     private String especie;
 
-    /** Precio normal en CLP (entero). */
-    @Column(nullable = false)
-    private Integer precio;
-
-    /** Porcentaje 0-90. Mayor a 0 = oferta. */
-    @Column(nullable = false)
-    @Builder.Default
-    private Integer descuento = 0;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal precio;
 
     @Column(nullable = false)
     private Integer stock;
@@ -34,23 +31,17 @@ public class Producto {
     @Builder.Default
     private Integer stockCritico = 5;
 
-    @Column(length = 1000)
-    private String descripcion;
+    private String imagenUrl;
 
-    @Column(length = 255)
-    private String imagen;
+    /** Descuento en porcentaje (0-100). Null o 0 = sin descuento */
+    @Column(precision = 5, scale = 2)
+    private BigDecimal descuento;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "categoria_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
-    /** false = producto desactivado (eliminación lógica cuando ya fue vendido). */
     @Column(nullable = false)
     @Builder.Default
     private Boolean activo = true;
-
-    public int precioFinal() {
-        int d = descuento == null ? 0 : descuento;
-        return (int) Math.round(precio * (100 - d) / 100.0);
-    }
 }

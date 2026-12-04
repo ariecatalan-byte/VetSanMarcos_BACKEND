@@ -1,5 +1,7 @@
 # Pruebas de integración del backend
 
+> **Versión actual:** La tabla y los resultados históricos de abajo corresponden a una versión anterior del backend. La suite vigente se ejecuta con `mvn clean test` y contiene 3 pruebas unitarias de compras; las comprobaciones HTTP recientes se resumen en [`../README.md`](../README.md). MySQL y pruebas visuales aún requieren validación en el entorno de entrega.
+
 Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto completo de Spring, la configuración real de seguridad (JWT y roles), MockMvc y H2 en memoria con datos de prueba. Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
 
 | # | Método de prueba | Verifica |
