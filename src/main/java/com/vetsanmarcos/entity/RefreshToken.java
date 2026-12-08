@@ -25,6 +25,19 @@ public class RefreshToken {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    @Column(nullable = false)
+    @Column(name = "expira_en", nullable = false)
     private Instant expiresAt;
+
+    @Column(name = "creado_en", nullable = false)
+    private Instant createdAt;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean revocado = false;
+
+    @PrePersist
+    public void prePersist() {
+        if (createdAt == null) createdAt = Instant.now();
+        if (revocado == null) revocado = false;
+    }
 }

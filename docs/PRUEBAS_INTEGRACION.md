@@ -1,8 +1,8 @@
 # Pruebas de integración del backend
 
-> **Versión actual:** La tabla y los resultados históricos de abajo corresponden a una versión anterior del backend. La suite vigente se ejecuta con `mvn clean test` y contiene 3 pruebas unitarias de compras; las comprobaciones HTTP recientes se resumen en [`../README.md`](../README.md). MySQL y pruebas visuales aún requieren validación en el entorno de entrega.
+> **Versión actual:** La suite vigente ejecutada contiene 3 pruebas unitarias de `BoletaService`. No existe actualmente `ApiIntegrationTest.java`, por lo que no deben citarse 21 pruebas HTTP automatizadas como aprobadas sin ejecutar esa clase. Las comprobaciones HTTP y visuales verificadas se resumen abajo.
 
-Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto completo de Spring, la configuración real de seguridad (JWT y roles), MockMvc y H2 en memoria con datos de prueba. Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
+Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
 
 | # | Método de prueba | Verifica |
 |---|---|---|
@@ -30,9 +30,24 @@ Clase: `src/test/java/com/vetsanmarcos/ApiIntegrationTest.java`. Usa el contexto
 
 ## Resultado de la última ejecución
 
-`.\mvnw.cmd test` — **21 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas.**
+`.\mvnw.cmd test` — **3 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas.**
 
-Las pruebas automatizadas usan H2 en memoria; por sí solas no demuestran persistencia tras reiniciar una instancia ni la conexión con MySQL. Esa verificación se documenta por separado abajo.
+Archivo: `target/surefire-reports/com.vetsanmarcos.service.BoletaServiceTest.txt`.
+
+Las pruebas unitarias no demuestran por sí solas seguridad HTTP, JWT, CORS, Swagger ni persistencia MySQL. Esas verificaciones deben realizarse mediante integración HTTP/manual.
+
+## Comprobaciones HTTP ejecutadas el 7-12-2026
+
+- Catálogo público: **200**, 12 productos desde MySQL.
+- Login admin, vendedor y cliente: **200**.
+- Login incorrecto: **401**.
+- `/auth/me` sin token: **401**.
+- Cliente creando producto: **403**.
+- Vendedor modificando stock: **200**.
+- CRUD temporal de producto como admin: creación, edición, PATCH de stock y desactivación completados.
+- Compra aprobada: stock 45 → 44, boleta 1 `PAGADA`, historial mostró 1 operación.
+- Cancelación: stock 44 → 45 y estado `CANCELADA`.
+- Recarga frontend: sesión administrativa restaurada en `/admin`.
 
 ## Verificación de persistencia en MySQL
 

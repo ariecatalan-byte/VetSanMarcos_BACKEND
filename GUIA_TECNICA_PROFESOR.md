@@ -47,7 +47,7 @@ server.port=9090
 Después hay que cambiar también la URL del frontend:
 
 - Backend actual: `http://localhost:8080`
-- Frontend: `C:\Users\ariel\OneDrive\Desktop\Nueva carpeta\VetSanMarcos\.env`
+- Frontend: `VetSanMarcos/.env`
 - Variable: `VITE_API_URL=http://localhost:8080/api/v1`
 
 Configuración alternativa: `src/main/resources/application-mysql.properties`.
@@ -147,28 +147,28 @@ Respuestas principales:
 
 El frontend convierte errores HTTP y errores de red en `ApiError` en:
 
-- `C:\Users\ariel\OneDrive\Desktop\Nueva carpeta\VetSanMarcos\src\api\cliente.ts`
+- En el repositorio frontend: `VetSanMarcos/src/api/cliente.ts`
 - `src/api/mapeadores.ts` adapta los nombres y los roles del modelo Spring al dominio TypeScript.
 
 ## 7. Conexión entre frontend y backend
 
 Ruta base del frontend:
 
-- `C:\Users\ariel\OneDrive\Desktop\Nueva carpeta\VetSanMarcos\src\config.ts`
+- `VetSanMarcos/src/config.ts`
 - Valor por defecto: `http://localhost:8080/api/v1`
 - Variable configurada en:
-  `C:\Users\ariel\OneDrive\Desktop\Nueva carpeta\VetSanMarcos\.env`
+  `VetSanMarcos/.env`
 
 Todas las llamadas HTTP pasan por:
 
-- `C:\Users\ariel\OneDrive\Desktop\Nueva carpeta\VetSanMarcos\src\api\cliente.ts`
+- `VetSanMarcos/src/api/cliente.ts`
 - Allí se agrega el encabezado `Authorization: Bearer <accessToken>`.
 
 Módulos de rutas del frontend:
 
 - `src/api/auth.ts`: autenticación.
 - `src/api/catalogo.ts`: productos y categorías.
-- `src/api/ordenes.ts`: supuestas órdenes/reportes.
+- `src/api/ordenes.ts`: adapta órdenes del frontend a boletas del backend y consume reportes.
 - `src/pages/tienda/Checkout.tsx`: envío de la compra.
 
 ## 8. Precio de 0 y cálculo seguro
@@ -227,3 +227,69 @@ Perfil MySQL:
 - El perfil MySQL está configurado, pero requiere credenciales válidas del equipo/servidor; no se guardan en el repositorio.
 - Falta revisar visualmente el diseño responsive en los tamaños/dispositivos de la evaluación.
 - La publicación/visibilidad de los repositorios GitHub debe confirmarse al preparar la entrega.
+
+## 12. Preguntas Fullstack 2 — respuestas rápidas
+
+### ¿Qué hacen Controller, Service y Repository? ¿Para qué sirve un DTO?
+
+- **Controller:** recibe la petición HTTP, obtiene parámetros/cuerpo, aplica validaciones y permisos, y devuelve una respuesta con su código HTTP. Ejemplo: `controller/ProductoController.java`.
+- **Service:** concentra las reglas del negocio y coordina operaciones que involucran varios datos. Ejemplo: `service/BoletaService.java` valida el stock, calcula subtotales y crea la compra en una transacción.
+- **Repository:** consulta y persiste entidades en la base de datos mediante Spring Data JPA. Ejemplo: `repository/ProductoRepository.java`.
+- **DTO (Data Transfer Object):** objeto que define los datos que la API acepta o entrega, separado de la entidad persistida. Por ejemplo, `dto/ProductoRequest.java` recibe los campos para crear o actualizar un producto y sus anotaciones validan nombre, precio y stock. `dto/ItemBoletaRequest.java` solo acepta identificador de producto y cantidad para una compra.
+
+Flujo típico: `Frontend -> Controller -> Service -> Repository -> Base de datos`. En este proyecto, los CRUD de productos todavía llaman al repositorio directamente desde `ProductoController`; la compra sí pasa por `BoletaService`.
+
+### ¿Dónde está configurado Swagger? ¿Dónde aparece el texto?
+
+- Configuración general, título, versión, descripción y esquema de autenticación JWT: `src/main/java/com/vetsanmarcos/config/OpenApiConfig.java`.
+- El texto específico de las operaciones está en los controladores, en anotaciones como `@Tag`, `@Operation`, `@ApiResponse` y `@ApiResponses`. Por ejemplo, `ProductoController.java` describe el listado público y el CRUD.
+- URL de la documentación: `http://localhost:8080/swagger-ui.html`; el JSON OpenAPI está en `http://localhost:8080/v3/api-docs`.
+
+### ¿Cómo cambio el puerto para que el frontend cargue el catálogo?
+
+El puerto del backend está en `src/main/resources/application.properties`, con `server.port=8080`. Cambia ese valor, por ejemplo a `9090`, y configura la URL base del frontend en `VetSanMarcos/src/config.ts` o mediante `VITE_API_URL`:
+
+```text
+http://localhost:9090/api/v1
+```
+
+También agrega el origen del frontend en `SecurityConfig.java` (`setAllowedOrigins`) si el frontend corre en un origen distinto. Cambiar el puerto no cambia la ruta del catálogo: la API continúa siendo `/api/v1/productos`. El frontend y el backend deben estar ejecutándose a la vez; CORS permite que se comuniquen, pero no inicia ninguno de los dos.
+
+### ¿Dónde están los endpoints de productos? ¿Cómo cambio una URL?
+
+Están en `src/main/java/com/vetsanmarcos/controller/ProductoController.java`. La ruta base se define con `@RequestMapping("/api/v1/productos")`; las rutas y métodos se completan con anotaciones:
+
+| Operación | Endpoint | Acceso |
+|---|---|---|
+| Listar y filtrar | `GET /api/v1/productos?categoriaId=1&busqueda=perro&precioMax=50000&page=0&size=12` | Público |
+| Ver detalle | `GET /api/v1/productos/{id}` | Público |
+| Crear | `POST /api/v1/productos` | ADMIN |
+| Reemplazar/actualizar | `PUT /api/v1/productos/{id}` | ADMIN |
+| Actualizar stock | `PATCH /api/v1/productos/{id}/stock` | ADMIN o VENDEDOR |
+| Desactivar | `DELETE /api/v1/productos/{id}` | ADMIN |
+
+Para cambiar la URL, modifica el `@RequestMapping` (base) o la anotación del método (`@GetMapping`, `@PostMapping`, etc.). Luego actualiza la llamada equivalente del frontend en `VetSanMarcos/src/api/catalogo.ts`; sus peticiones usan la URL base definida en `src/config.ts`.
+
+### ¿Dónde se definen los roles?
+
+Los valores están en `src/main/java/com/vetsanmarcos/entity/Rol.java`: `CLIENTE`, `VENDEDOR` y `ADMIN` (Administrador). Las restricciones se aplican con `@PreAuthorize` en los controladores y con reglas generales en `config/SecurityConfig.java`. Las contraseñas se codifican con BCrypt; el rol del usuario se guarda en la base de datos.
+
+### ¿Dónde cambio la expiración y dónde se guarda el token?
+
+- Duraciones: `src/main/resources/application.properties`. `app.jwt.expiration-ms=3600000` equivale a una hora para el access token; `app.jwt.refresh-expiration-ms=604800000` equivale a siete días para el refresh token.
+- Generación y validación: `security/JwtService.java`; creación, rotación y cierre de sesión: `controller/AuthController.java`.
+- En el frontend, el **access token** se mantiene en memoria (`VetSanMarcos/src/api/cliente.ts`), no en `localStorage`. El **refresh token** se envía en una cookie `HttpOnly` y su hash se guarda en la tabla de refresh tokens. La cookie permite restaurar la sesión tras recargar, mientras siga vigente; al cerrar sesión se revoca.
+
+### ¿Dónde se protegen las rutas y se manejan los errores?
+
+- Backend: `config/SecurityConfig.java` define las rutas públicas/privadas y conecta el filtro; `security/JwtAuthenticationFilter.java` valida el JWT de las solicitudes; `@PreAuthorize` limita acciones por rol. La autorización del backend se aplica aunque alguien escriba directamente una URL o modifique la interfaz.
+- Frontend: `VetSanMarcos/src/App.tsx` declara las rutas y `components/layout/RutaProtegida.tsx` restringe las vistas según sesión y rol. `src/api/cliente.ts` centraliza las llamadas, el JWT y los errores HTTP/de red.
+- Respuestas de error del backend: `exception/GlobalExceptionHandler.java` convierte errores de validación en `400`, credenciales inválidas en `401` y falta de permisos en `403`; algunos controladores responden además `404` cuando un recurso no existe.
+
+### ¿Qué ocurre si el precio que se envía es 0? ¿Cómo hacer que todos los productos tengan el mismo precio?
+
+Para crear o actualizar un producto, el backend exige un precio mayor que cero: `dto/ProductoRequest.java` usa `@NotNull` y `@Positive`, y `ProductoController` recibe el DTO con `@Valid`. Un precio `0` se rechaza con `400 Bad Request`; no se debe quitar esa validación para una compra normal.
+
+En el checkout, el frontend **no envía el precio**: `VetSanMarcos/src/api/ordenes.ts` manda el identificador y la cantidad. `service/BoletaService.java` consulta el precio guardado del producto, aplica el descuento y calcula el total en el servidor. Así el cliente no puede cambiar el precio de la compra manipulando la petición.
+
+Si la demostración requiere que todos los productos tengan el mismo precio, se deben actualizar sus registros con ese mismo valor positivo usando la pantalla administrativa o `PUT /api/v1/productos/{id}` con un usuario ADMIN. El precio que se guarda se asigna en el método `mapear` de `ProductoController.java`; `DataLoader.java` solo crea datos iniciales cuando la base está vacía, no cambia los precios de productos ya existentes. Esta guía describe cómo hacerlo, pero no modifica los precios ni los datos actuales de la base.
