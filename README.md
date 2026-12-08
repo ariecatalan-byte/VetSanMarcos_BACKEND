@@ -6,33 +6,25 @@ Backend completo para **DSY1104 Evaluación Parcial 3**.
 
 - Java 17+
 - Maven 3.8+
-- H2 persistente para ejecución local; MySQL 8 mediante el perfil `mysql`
+- Spring Boot 3.5.0 y Java 17
+- MariaDB de XAMPP por defecto; compatible con MySQL mediante el driver MariaDB
+- Rutas REST bajo `/api`, con Swagger en `/swagger-ui.html`
 
 ## Cómo ejecutar
 
-### Opción A — H2 persistente (local)
+### Opción A — MariaDB/MySQL de XAMPP (por defecto)
 
 ```bash
 mvn spring-boot:run
 ```
 
-El perfil `h2` está activo por defecto. Los datos se guardan en `data/vetsanmarcos`
-y se conservan al reiniciar. No es una base en memoria.
+Inicia XAMPP con MySQL/MariaDB en el puerto `3306`. La configuración por defecto
+usa la base `vetsanmarcos`, el usuario `root` y contraseña vacía. Se puede ajustar
+con `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 
-### Opción B — MySQL
+Se pueden configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET` mediante variables de entorno.
 
-```bash
-$env:DB_URL="jdbc:mysql://localhost:3306/vetsanmarcos?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-$env:DB_USERNAME="tu_usuario"
-$env:DB_PASSWORD="tu_contraseña"
-$env:JWT_SECRET="define-una-clave-aleatoria-de-al-menos-32-caracteres"
-mvn '-Dspring-boot.run.profiles=mysql' spring-boot:run
-```
-
-Las credenciales se configuran mediante variables de entorno; no se guardan en
-el código. Consulta `src/main/resources/application-mysql.properties`.
-
-- API: http://localhost:8080
+- API: http://localhost:8080/api
 - **Swagger:** http://localhost:8080/swagger-ui.html
 - H2 Console (perfil h2): http://localhost:8080/h2-console
 
@@ -55,23 +47,21 @@ npm run dev
 
 | Método | Ruta | Auth | Descripción |
 |--------|------|------|-------------|
-| POST | /api/v1/auth/login | Pública | Access token; refresh en cookie HttpOnly |
-| POST | /api/v1/auth/refresh | Cookie HttpOnly | Rotación y renovación de tokens |
-| POST | /api/v1/auth/logout | Cookie HttpOnly | Revoca refresh token y cierra sesión |
-| POST | /api/v1/auth/register | Pública | Registro CLIENTE e inicio de sesión |
-| GET | /api/v1/auth/me | JWT | Usuario actual |
-| GET/POST/PUT/PATCH/DELETE | /api/v1/productos | Lectura pública | Catálogo y CRUD protegido |
-| GET/POST/PUT/DELETE | /api/v1/categorias | Lectura pública | Categorías y CRUD protegido |
-| GET/POST/PUT/PATCH/DELETE | /api/v1/usuarios | JWT/ADMIN | Usuarios; perfil propio y alta según rol |
-| GET/POST/PUT/PATCH | /api/v1/boletas | JWT | Historial, checkout y estado |
-| GET | /api/v1/reportes/dashboard | ADMIN | Indicadores calculados desde compras |
+| POST | /api/auth/login | Pública | Access token JWT |
+| POST | /api/auth/logout | JWT | Cierra sesión |
+| POST | /api/auth/register | Pública | Registro CLIENTE e inicio de sesión |
+| GET | /api/auth/me | JWT | Usuario actual |
+| GET/POST/PUT/PATCH/DELETE | /api/productos | Lectura pública | Catálogo y CRUD protegido |
+| GET/POST/PUT/DELETE | /api/categorias | Lectura pública | Categorías y CRUD protegido |
+| GET/POST/PUT/PATCH/DELETE | /api/usuarios | JWT/ADMIN | Usuarios; perfil propio y alta según rol |
+| GET/POST/PUT/PATCH | /api/boletas | JWT | Historial, checkout y estado |
+| GET | /api/reportes/dashboard | ADMIN | Indicadores calculados desde compras |
 
 ## JWT
 
 - **Access token:** 1 hora (`app.jwt.expiration-ms`)
-- **Refresh token:** 7 días (`app.jwt.refresh-expiration-ms`)
-- El refresh token se guarda como hash en la base de datos y se entrega en cookie
-  `HttpOnly`, `SameSite=Strict`; la renovación rota y revoca el anterior.
+- El frontend conserva el JWT en `localStorage` (`vetsanmarcos:accessToken`).
+- Al vencer o ser rechazado, el usuario debe iniciar sesión nuevamente.
 - Define `JWT_SECRET` en el entorno para mantener sesiones entre reinicios y en
   producción. En desarrollo, si falta, se usa la clave persistente local
   `data/jwt-secret.key` (excluida de Git).

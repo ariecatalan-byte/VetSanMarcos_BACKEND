@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 
 @RestController
-@RequestMapping("/api/v1/productos")
+@RequestMapping("/api/productos")
 @RequiredArgsConstructor
 @Tag(name = "Productos", description = "Gestión del catálogo de productos de la tienda veterinaria")
 public class ProductoController {

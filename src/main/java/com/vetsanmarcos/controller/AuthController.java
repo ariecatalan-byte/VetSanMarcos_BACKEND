@@ -43,7 +43,7 @@ import java.util.HexFormat;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @Tag(name = "Autenticación", description = "Login, registro, refresh token y usuario actual")
 public class AuthController {
@@ -232,7 +232,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(request.isSecure())
                 .sameSite("Strict")
-                .path("/api/v1/auth")
+                .path("/api/auth")
                 .maxAge(Duration.ofMillis(refreshExpirationMs))
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
@@ -261,7 +261,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(request.isSecure())
                 .sameSite("Strict")
-                .path("/api/v1/auth")
+                .path("/api/auth")
                 .maxAge(Duration.ZERO)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());

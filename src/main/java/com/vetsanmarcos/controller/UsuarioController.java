@@ -18,7 +18,7 @@ import java.util.Map;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/v1/usuarios")
+@RequestMapping("/api/usuarios")
 @RequiredArgsConstructor
 @Tag(name = "Usuarios", description = "Gestión de usuarios (solo ADMIN)")
 @SecurityRequirement(name = "bearerAuth")

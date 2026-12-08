@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @RestController
-@RequestMapping("/api/v1/reportes")
+@RequestMapping("/api/reportes")
 @RequiredArgsConstructor
 @Tag(name = "Reportes", description = "Dashboard e indicadores administrativos")
 @SecurityRequirement(name = "bearerAuth")
