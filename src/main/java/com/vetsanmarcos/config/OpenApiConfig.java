@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Ingrese el token JWT obtenido en /api/auth/login"
+        description = "Ingrese el token JWT obtenido en /api/v1/auth/login"
 )
 public class OpenApiConfig {
 

@@ -26,7 +26,7 @@ Vet San Marcos es una aplicación web para la gestión de una tienda de producto
 | RF-05 | El cliente puede visualizar el catálogo de productos con filtros por categoría, nombre y precio máximo | Alta |
 | RF-06 | El cliente puede consultar el detalle de cada producto | Media |
 | RF-07 | El cliente puede agregar, eliminar y modificar cantidades en el carrito de compras | Alta |
-| RF-08 | El cliente puede confirmar una compra, registrando la orden en la base de datos | Alta |
+| RF-08 | El cliente puede confirmar una compra, registrando la boleta en la base de datos | Alta |
 | RF-09 | El sistema valida el stock disponible antes de registrar una compra y descuenta atómicamente | Alta |
 | RF-10 | El cliente puede consultar su historial de compras desde su perfil | Alta |
 | RF-11 | El administrador puede listar, crear, editar y desactivar usuarios | Alta |
@@ -45,7 +45,7 @@ Vet San Marcos es una aplicación web para la gestión de una tienda de producto
 | ID | Descripción |
 |---|---|
 | RNF-01 | Las contraseñas se almacenan con BCrypt (hash seguro) |
-| RNF-02 | Los tokens JWT se firman con HMAC y tienen vigencia limitada (15 minutos access, 7 días refresh) |
+| RNF-02 | Los tokens JWT se firman con HMAC y tienen vigencia limitada (1 hora access, 7 días refresh) |
 | RNF-03 | La API REST responde en formato JSON con códigos de estado HTTP apropiados |
 | RNF-04 | El frontend es responsivo y se adapta a teléfonos, tablets y computadores |
 | RNF-05 | La base de datos se crea automáticamente si no existe (`createDatabaseIfNotExist=true`) |
@@ -72,12 +72,12 @@ Vet San Marcos es una aplicación web para la gestión de una tienda de producto
 
 | Tecnología | Versión | Propósito |
 |---|---|---|
-| Java | 21 (Eclipse Temurin) | Lenguaje de programación |
-| Spring Boot | 3.x | Framework principal |
+| Java | 17 | Lenguaje de programación |
+| Spring Boot | 3.5.0 | Framework principal |
 | Spring Security | 6.x | Autenticación y autorización |
 | Spring Data JPA | 3.x | Persistencia con Hibernate |
 | JWT (jjwt) | 0.12.x | Tokens de autenticación |
-| MySQL Connector | 8.x | Conector de base de datos |
+| MariaDB Java Client | Spring Boot managed | Conector de base de datos |
 | H2 | 2.x | Base de datos embebida para desarrollo |
 | SpringDoc OpenAPI | 2.x | Documentación Swagger |
 | Maven | 3.10.0 | Gestión de dependencias y build |
@@ -87,7 +87,7 @@ Vet San Marcos es una aplicación web para la gestión de una tienda de producto
 
 | Tecnología | Propósito |
 |---|---|
-| MySQL (XAMPP) | Base de datos relacional principal |
+| MariaDB/MySQL (XAMPP) | Base de datos relacional principal |
 | H2 | Base de datos embebida alternativa para desarrollo |
 
 ### 3.4 Entorno de Desarrollo
@@ -109,15 +109,15 @@ El proyecto sigue una arquitectura **cliente-servidor** con separación clara en
 
 - **Frontend:** Aplicación SPA (Single Page Application) en React que se comunica con el backend mediante HTTP/JSON.
 - **Backend:** API REST en Spring Boot que expone endpoints versionados (`/api/v1`) y gestiona la lógica de negocio.
-- **Base de datos:** MySQL como almacenamiento persistente, con JPA/Hibernate como ORM.
+- **Base de datos:** MariaDB/MySQL como almacenamiento persistente, con JPA/Hibernate como ORM.
 
 ### 4.2 Modelo de Datos
 
 El modelo de datos se compone de 5 entidades principales con relaciones:
 
-- **Usuario** (1-N) → **Orden**
-- **Orden** (1-N) → **DetalleOrden**
-- **DetalleOrden** (N-1) → **Producto**
+- **Usuario** (1-N) → **Boleta**
+- **Boleta** (1-N) → **DetalleBoleta**
+- **DetalleBoleta** (N-1) → **Producto**
 - **Producto** (N-1) → **Categoria**
 
 ### 4.3 Seguridad

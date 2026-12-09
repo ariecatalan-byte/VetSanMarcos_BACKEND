@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/compras")
+@RequestMapping("/api/v1/compras")
 @RequiredArgsConstructor
 @Tag(name = "Boletas", description = "Órdenes de compra / boletas")
 @SecurityRequirement(name = "bearerAuth")

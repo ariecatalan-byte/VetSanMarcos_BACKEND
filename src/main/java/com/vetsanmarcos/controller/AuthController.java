@@ -43,7 +43,7 @@ import java.util.HexFormat;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 @Tag(name = "Autenticación", description = "Login, registro, refresh token y usuario actual")
 public class AuthController {
@@ -61,7 +61,7 @@ public class AuthController {
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs;
 
-    @Operation(summary = "Iniciar sesión", description = "Devuelve accessToken + refreshToken")
+    @Operation(summary = "Iniciar sesión", description = "Devuelve el accessToken en JSON y establece el refreshToken en una cookie HttpOnly")
     @ApiResponse(responseCode = "200", description = "Login exitoso")
     @ApiResponse(responseCode = "401", description = "Credenciales inválidas o cuenta bloqueada")
     @PostMapping("/login")
@@ -98,7 +98,7 @@ public class AuthController {
         return ResponseEntity.ok(crearSesion(usuario, accessToken, refreshToken, servletRequest, servletResponse));
     }
 
-    @Operation(summary = "Renovar access token", description = "Envía el refreshToken para obtener un nuevo accessToken")
+    @Operation(summary = "Renovar access token", description = "Usa la cookie HttpOnly de refresh (o un refreshToken en el cuerpo opcional) para emitir un nuevo accessToken y rotar la cookie")
     @Transactional
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(
@@ -232,7 +232,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(request.isSecure())
                 .sameSite("Strict")
-                .path("/api/auth")
+                .path("/api/v1/auth")
                 .maxAge(Duration.ofMillis(refreshExpirationMs))
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
@@ -261,7 +261,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(request.isSecure())
                 .sameSite("Strict")
-                .path("/api/auth")
+                .path("/api/v1/auth")
                 .maxAge(Duration.ZERO)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());

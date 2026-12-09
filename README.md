@@ -8,7 +8,7 @@ Backend completo para **DSY1104 Evaluación Parcial 3**.
 - Maven 3.8+
 - Spring Boot 3.5.0 y Java 17
 - MariaDB de XAMPP por defecto; compatible con MySQL mediante el driver MariaDB
-- Rutas REST bajo `/api`, con Swagger en `/swagger-ui.html`
+- Rutas REST versionadas bajo `/api/v1`, con Swagger en `/swagger-ui.html`
 
 ## Cómo ejecutar
 
@@ -24,7 +24,7 @@ con `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 
 Se pueden configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET` mediante variables de entorno.
 
-- API: http://localhost:8080/api
+- API: http://localhost:8080/api/v1
 - **Swagger:** http://localhost:8080/swagger-ui.html
 - H2 Console (perfil h2): http://localhost:8080/h2-console
 
@@ -47,29 +47,30 @@ npm run dev
 
 | Método | Ruta | Auth | Descripción |
 |--------|------|------|-------------|
-| POST | /api/auth/login | Pública | Access token JWT |
-| POST | /api/auth/logout | JWT | Cierra sesión |
-| POST | /api/auth/register | Pública | Registro CLIENTE e inicio de sesión |
-| GET | /api/auth/me | JWT | Usuario actual |
-| GET/POST/PUT/PATCH/DELETE | /api/productos | Lectura pública | Catálogo y CRUD protegido |
-| GET/POST/PUT/DELETE | /api/categorias | Lectura pública | Categorías y CRUD protegido |
-| GET/POST/PUT/PATCH/DELETE | /api/usuarios | JWT/ADMIN | Usuarios; perfil propio y alta según rol |
-| GET/POST/PUT/PATCH | /api/boletas | JWT | Historial, checkout y estado |
-| GET | /api/reportes/dashboard | ADMIN | Indicadores calculados desde compras |
+| POST | /api/v1/auth/login | Pública | Access token JWT |
+| POST | /api/v1/auth/logout | JWT | Cierra sesión |
+| POST | /api/v1/auth/register | Pública | Registro CLIENTE e inicio de sesión |
+| GET | /api/v1/auth/me | JWT | Usuario actual |
+| GET/POST/PUT/PATCH/DELETE | /api/v1/productos | Lectura pública | Catálogo y CRUD protegido |
+| GET/POST/PUT/DELETE | /api/v1/categorias | Lectura pública | Categorías y CRUD protegido |
+| GET/POST/PUT/PATCH/DELETE | /api/v1/usuarios | JWT/ADMIN | Usuarios; perfil propio y alta según rol |
+| GET/POST/PUT/PATCH | /api/v1/compras | JWT | Historial, checkout y estado |
+| GET | /api/v1/reportes/dashboard | ADMIN | Indicadores calculados desde compras |
 
 ## JWT
 
 - **Access token:** 1 hora (`app.jwt.expiration-ms`)
-- El frontend conserva el JWT en `localStorage` (`vetsanmarcos:accessToken`).
-- Al vencer o ser rechazado, el usuario debe iniciar sesión nuevamente.
+- El frontend conserva el access token en `localStorage` (`vetsanmarcos:accessToken`).
+- El refresh token viaja en una cookie `HttpOnly`, se almacena como hash en la base de datos y se rota en `POST /api/v1/auth/refresh`.
+- Al recargar o recibir un `401`, el frontend intenta renovar el access token; si el refresh venció o fue revocado, solicita iniciar sesión nuevamente.
 - Define `JWT_SECRET` en el entorno para mantener sesiones entre reinicios y en
   producción. En desarrollo, si falta, se usa la clave persistente local
   `data/jwt-secret.key` (excluida de Git).
 
 ## Verificación
 
-- `mvn clean test`: compilación y 3 pruebas de compra aprobadas.
-- `npm.cmd run build` en el frontend: TypeScript y bundle de producción aprobados.
+- `mvn clean test`: compilación y pruebas de compra aprobadas.
+- `npm.cmd run build` y `npm.cmd test` en el frontend: TypeScript/bundle y Jasmine/Karma.
 - Verificación HTTP local: Swagger y login respondieron; se comprobó la rotación
   repetida del refresh token, logout (204), JWT inválido (401) y refresh revocado (401).
 - La conexión al perfil MySQL y la revisión visual responsive dependen de las

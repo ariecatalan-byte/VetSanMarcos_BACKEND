@@ -4,7 +4,11 @@
 
 Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
 
-| # | Método de prueba | Verifica |
+## Escenarios de integración propuestos (pendientes de automatización)
+
+La tabla siguiente es una lista de escenarios esperados, no el inventario de métodos presentes en la suite actual. La suite automatizada vigente contiene solo las 3 pruebas unitarias de `BoletaService` indicadas abajo.
+
+| # | Escenario | Verifica |
 |---|---|---|
 | 1 | `catalogoEsPublicoYDevuelveJson` | Catálogo y categorías públicos; recurso inexistente → 404 |
 | 2 | `loginCorrectoEntregaAccessTokenYCookieHttpOnly` | Access token en JSON, refresh token ausente del JSON y cookie HttpOnly/SameSite/Path |
@@ -36,7 +40,7 @@ Archivo: `target/surefire-reports/com.vetsanmarcos.service.BoletaServiceTest.txt
 
 Las pruebas unitarias no demuestran por sí solas seguridad HTTP, JWT, CORS, Swagger ni persistencia MySQL. Esas verificaciones deben realizarse mediante integración HTTP/manual.
 
-## Comprobaciones HTTP ejecutadas el 7-12-2026
+## Comprobaciones HTTP registradas manualmente
 
 - Catálogo público: **200**, 12 productos desde MySQL.
 - Login admin, vendedor y cliente: **200**.
@@ -51,7 +55,7 @@ Las pruebas unitarias no demuestran por sí solas seguridad HTTP, JWT, CORS, Swa
 
 ## Verificación de persistencia en MySQL
 
-**Resultado verificado el 30 de noviembre de 2026:** se inició una instancia aislada del backend en el puerto `8081`, conectada a un esquema temporal de MySQL (`vsm_persistence_check`) para no modificar la base de datos de uso diario. Se inició sesión con el usuario de demostración, se creó una orden de prueba rechazada (sin descontar stock), se comprobó su presencia en `GET /api/v1/ordenes/mis`, se reinició el backend conservando el esquema y se volvió a iniciar sesión. La orden `16`, con un detalle y total de `$4.200`, siguió presente en el historial tras el reinicio. Finalmente se eliminó el esquema temporal.
+**Resultado registrado el 30 de noviembre de 2026:** se inició una instancia aislada del backend en el puerto `8081`, conectada a un esquema temporal de MySQL (`vsm_persistence_check`) para no modificar la base de datos de uso diario. En esa versión se comprobó el historial con `/api/v1/ordenes/mis`; la ruta vigente es `GET /api/v1/compras/mis` y las tablas actuales son `boletas` y `detalle_boleta`. La prueba histórica registró la orden 16, con un detalle y total de `$4.200`, y eliminó el esquema temporal al finalizar.
 
 Esto demuestra persistencia entre reinicios en MySQL. Las pruebas automatizadas anteriores continúan usando H2 en memoria; la prueba en MySQL fue manual y aislada.
 
@@ -59,11 +63,11 @@ Para repetir la comprobación en un entorno local, configura MySQL y el `.env` d
 
 ```sql
 SELECT id, usuario_id, fecha, estado, total
-FROM ordenes
+FROM boletas
 ORDER BY id DESC;
 
-SELECT orden_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal
-FROM detalle_orden
+SELECT boleta_id, producto_id, cantidad, precio_unitario, subtotal
+FROM detalle_boleta
 ORDER BY id DESC;
 
 SELECT id, nombre, stock
@@ -71,4 +75,4 @@ FROM productos
 ORDER BY id;
 ```
 
-Reinicia el backend, autentícate con el mismo usuario y consulta `/api/v1/ordenes/mis`. La orden y sus detalles deben continuar en MySQL; una compra aprobada debe reflejar también la disminución de stock.
+Reinicia el backend, autentícate con el mismo usuario y consulta `GET /api/v1/compras/mis`. La boleta y sus detalles deben continuar en MariaDB/MySQL; una compra aprobada debe reflejar también la disminución de stock.

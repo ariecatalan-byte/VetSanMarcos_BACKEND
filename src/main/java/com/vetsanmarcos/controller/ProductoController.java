@@ -2,10 +2,8 @@ package com.vetsanmarcos.controller;
 
 import com.vetsanmarcos.dto.ProductoRequest;
 import com.vetsanmarcos.dto.StockRequest;
-import com.vetsanmarcos.entity.Categoria;
 import com.vetsanmarcos.entity.Producto;
-import com.vetsanmarcos.repository.CategoriaRepository;
-import com.vetsanmarcos.repository.ProductoRepository;
+import com.vetsanmarcos.service.ProductoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,13 +21,12 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 
 @RestController
-@RequestMapping("/api/productos")
+@RequestMapping("/api/v1/productos")
 @RequiredArgsConstructor
 @Tag(name = "Productos", description = "Gestión del catálogo de productos de la tienda veterinaria")
 public class ProductoController {
 
-    private final ProductoRepository productoRepository;
-    private final CategoriaRepository categoriaRepository;
+    private final ProductoService productoService;
 
     @Operation(summary = "Listar productos", description = "Listado paginado con filtros. Endpoint público.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Listado obtenido") })
@@ -41,7 +38,7 @@ public class ProductoController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
         return ResponseEntity.ok(
-                productoRepository.buscar(categoriaId, busqueda, precioMax, PageRequest.of(page, size)));
+                productoService.listar(categoriaId, busqueda, precioMax, PageRequest.of(page, size)));
     }
 
     @Operation(summary = "Detalle de producto")
@@ -51,7 +48,7 @@ public class ProductoController {
     })
     @GetMapping("/{id}")
     public ResponseEntity<?> detalle(@PathVariable Long id) {
-        return productoRepository.findById(id)
+        return productoService.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -61,10 +58,7 @@ public class ProductoController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<?> crear(@Valid @RequestBody ProductoRequest req) {
-        Producto p = mapear(req, new Producto());
-        p.setId(null);
-        p.setActivo(true);
-        return ResponseEntity.status(201).body(productoRepository.save(p));
+        return ResponseEntity.status(201).body(productoService.crear(req));
     }
 
     @Operation(summary = "Actualizar producto", description = "Solo ADMIN")
@@ -72,8 +66,8 @@ public class ProductoController {
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequest req) {
-        return productoRepository.findById(id)
-                .map(p -> ResponseEntity.ok(productoRepository.save(mapear(req, p))))
+        return productoService.actualizar(id, req)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -82,11 +76,8 @@ public class ProductoController {
     @PreAuthorize("hasAnyRole('ADMIN','VENDEDOR')")
     @PatchMapping("/{id}/stock")
     public ResponseEntity<?> actualizarStock(@PathVariable Long id, @jakarta.validation.Valid @RequestBody StockRequest body) {
-        return productoRepository.findById(id)
-                .map(p -> {
-                    p.setStock(body.getStock());
-                    return ResponseEntity.ok(productoRepository.save(p));
-                })
+        return productoService.actualizarStock(id, body.getStock())
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -95,31 +86,6 @@ public class ProductoController {
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
-        return productoRepository.findById(id)
-                .map(producto -> {
-                    producto.setActivo(false);
-                    productoRepository.save(producto);
-                    return ResponseEntity.noContent().build();
-                })
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    private Producto mapear(ProductoRequest req, Producto p) {
-        p.setNombre(req.getNombre());
-        p.setDescripcion(req.getDescripcion());
-        p.setEspecie(req.getEspecie());
-        p.setPrecio(req.getPrecio());
-        p.setStock(req.getStock());
-        p.setStockCritico(req.getStockCritico() != null ? req.getStockCritico() : 5);
-        p.setImagenUrl(req.getImagenUrl());
-        p.setDescuento(req.getDescuento());
-        if (req.getCategoriaId() != null) {
-            Categoria cat = categoriaRepository.findById(req.getCategoriaId())
-                    .orElseThrow(() -> new IllegalArgumentException("La categoría no existe"));
-            p.setCategoria(cat);
-        } else {
-            p.setCategoria(null);
-        }
-        return p;
+        return productoService.desactivar(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }

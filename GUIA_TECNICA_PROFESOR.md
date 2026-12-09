@@ -8,7 +8,7 @@ Este documento explica dónde se encuentra cada parte solicitada en el proyecto
 | Capa | Responsabilidad | Ubicación principal |
 |---|---|---|
 | Presentación / Controladores | Reciben solicitudes HTTP, validan entrada básica con DTO y `@Valid`, autorizan métodos y producen respuestas HTTP. | `src/main/java/com/vetsanmarcos/controller/` |
-| Servicio | Aplica reglas de negocio de boletas, pagos simulados, stock y transiciones de estado dentro de transacciones. | `src/main/java/com/vetsanmarcos/service/BoletaService.java` |
+| Servicio | Aplica reglas de negocio de productos, pagos simulados, stock y transiciones de estado dentro de transacciones. | `src/main/java/com/vetsanmarcos/service/` |
 | Acceso a datos / Repositorios | Ejecutan consultas JPA sobre entidades y la base de datos. | `src/main/java/com/vetsanmarcos/repository/` |
 
 ### Explicación del flujo
@@ -21,8 +21,8 @@ Ejemplo de una compra:
 - El servicio comprueba stock, calcula el precio desde el producto guardado y persiste la boleta.
 - Los repositorios realizan consultas JPA; las entidades representan las tablas.
 
-Los CRUD de catálogo y usuarios aún usan sus repositorios directamente desde el controlador;
-la lógica transaccional de compra sí está aislada en el servicio.
+Productos y compras delegan la lógica al servicio; algunos CRUD de categorías y usuarios
+todavía interactúan con sus repositorios directamente desde el controlador.
 
 Archivos relacionados:
 
@@ -48,7 +48,7 @@ Después hay que cambiar también la URL del frontend:
 
 - Backend actual: `http://localhost:8080`
 - Frontend: `VetSanMarcos/.env`
-- Variable: `VITE_API_URL=http://localhost:8080/api`
+- Variable: `VITE_API_URL=http://localhost:8080/api/v1`
 
 Configuración alternativa: `src/main/resources/application-mysql.properties`.
 
@@ -64,12 +64,12 @@ Ejemplos principales:
 
 | Área | Archivo | Base y métodos |
 |---|---|---|
-| Login y registro | `src/main/java/com/vetsanmarcos/controller/AuthController.java` | `/api/auth`: POST login, refresh, register; GET me |
-| Productos | `src/main/java/com/vetsanmarcos/controller/ProductoController.java` | `/api/productos`: GET, POST, PUT, PATCH, DELETE |
-| Categorías | `src/main/java/com/vetsanmarcos/controller/CategoriaController.java` | `/api/categorias`: GET, POST, PUT, DELETE |
-| Usuarios | `src/main/java/com/vetsanmarcos/controller/UsuarioController.java` | `/api/usuarios`: GET, POST, PUT, DELETE, PATCH unlock |
-| Boletas | `src/main/java/com/vetsanmarcos/controller/BoletaController.java` | `/api/boletas`: GET, POST, PUT estado |
-| Reportes | `src/main/java/com/vetsanmarcos/controller/ReportesController.java` | `/api/reportes/dashboard` y `/resumen` |
+| Login y registro | `src/main/java/com/vetsanmarcos/controller/AuthController.java` | `/api/v1/auth`: POST login, refresh, register; GET me |
+| Productos | `src/main/java/com/vetsanmarcos/controller/ProductoController.java` | `/api/v1/productos`: GET, POST, PUT, PATCH, DELETE |
+| Categorías | `src/main/java/com/vetsanmarcos/controller/CategoriaController.java` | `/api/v1/categorias`: GET, POST, PUT, DELETE |
+| Usuarios | `src/main/java/com/vetsanmarcos/controller/UsuarioController.java` | `/api/v1/usuarios`: GET, POST, PUT, DELETE, PATCH unlock |
+| Compras | `src/main/java/com/vetsanmarcos/controller/BoletaController.java` | `/api/v1/compras`: GET, POST, PATCH estado |
+| Reportes | `src/main/java/com/vetsanmarcos/controller/ReportesController.java` | `/api/v1/reportes/dashboard` y `/resumen` |
 
 Para renombrar un recurso hay que modificar el `@RequestMapping`. Si se cambia
 una ruta más específica, se modifica su `@GetMapping`, `@PostMapping`, etc., y
@@ -88,7 +88,7 @@ CORS se configura en:
 
 Spring Security permite además:
 
-- `/api/auth/**` sin autenticación.
+- `/api/v1/auth/**` sin autenticación.
 - Swagger y consola H2 sin autenticación.
 - GET público de productos y categorías.
 - Cualquier otra ruta requiere autenticación JWT.
@@ -112,11 +112,11 @@ Generación y validación:
 
 El endpoint de renovación está en:
 
-- `POST /api/auth/refresh`
+- `POST /api/v1/auth/refresh`
 - Implementado en `AuthController.java`.
 - El refresh token viaja en una cookie `HttpOnly`, se guarda hasheado en `refresh_tokens`,
   se rota al renovar y se revoca al cerrar sesión.
-- `POST /api/auth/logout` cierra la sesión.
+- `POST /api/v1/auth/logout` cierra la sesión.
 
 ## 6. Protección de rutas y errores
 
@@ -155,7 +155,7 @@ El frontend convierte errores HTTP y errores de red en `ApiError` en:
 Ruta base del frontend:
 
 - `VetSanMarcos/src/config.ts`
-- Valor por defecto: `http://localhost:8080/api`
+- Valor por defecto: `http://localhost:8080/api/v1`
 - Variable configurada en:
   `VetSanMarcos/.env`
 
@@ -199,7 +199,7 @@ Los módulos del frontend adaptan los contratos para consumir el backend:
 - `src/api/auth.ts`: traduce `correo` a `email` y roles `ADMIN/CLIENTE` a roles del frontend.
 - `src/api/catalogo.ts`: adapta la página Spring `content`, categoría e imagen/precio.
 - `src/api/usuarios.ts`: adapta correo, roles, perfil y ruta de desbloqueo.
-- `src/api/ordenes.ts`: traduce el checkout a `/boletas`, adapta historial y reportes.
+- `src/api/ordenes.ts`: traduce el checkout a `/compras`, adapta historial y reportes.
 - `src/api/mapeadores.ts`: centraliza las conversiones de modelos.
 
 ## 10. Conexión a base de datos
@@ -236,7 +236,7 @@ H2 persistente sigue disponible para pruebas:
 - **Repository:** consulta y persiste entidades en la base de datos mediante Spring Data JPA. Ejemplo: `repository/ProductoRepository.java`.
 - **DTO (Data Transfer Object):** objeto que define los datos que la API acepta o entrega, separado de la entidad persistida. Por ejemplo, `dto/ProductoRequest.java` recibe los campos para crear o actualizar un producto y sus anotaciones validan nombre, precio y stock. `dto/ItemBoletaRequest.java` solo acepta identificador de producto y cantidad para una compra.
 
-Flujo típico: `Frontend -> Controller -> Service -> Repository -> Base de datos`. En este proyecto, los CRUD de productos todavía llaman al repositorio directamente desde `ProductoController`; la compra sí pasa por `BoletaService`.
+Flujo típico: `Frontend -> Controller -> Service -> Repository -> Base de datos`. Productos usan `ProductoService` y las compras `BoletaService`.
 
 ### ¿Dónde está configurado Swagger? ¿Dónde aparece el texto?
 
@@ -249,23 +249,23 @@ Flujo típico: `Frontend -> Controller -> Service -> Repository -> Base de datos
 El puerto del backend está en `src/main/resources/application.properties`, con `server.port=8080`. Cambia ese valor, por ejemplo a `9090`, y configura la URL base del frontend en `VetSanMarcos/src/config.ts` o mediante `VITE_API_URL`:
 
 ```text
-http://localhost:9090/api
+http://localhost:9090/api/v1
 ```
 
-También agrega el origen del frontend en `SecurityConfig.java` (`setAllowedOrigins`) si el frontend corre en un origen distinto. Cambiar el puerto no cambia la ruta del catálogo: la API usa `/api/productos`. El frontend y el backend deben estar ejecutándose a la vez; CORS permite que se comuniquen, pero no inicia ninguno de los dos.
+También agrega el origen del frontend en `SecurityConfig.java` (`setAllowedOrigins`) si el frontend corre en un origen distinto. Cambiar el puerto no cambia la ruta del catálogo: la API usa `/api/v1/productos`. El frontend y el backend deben estar ejecutándose a la vez; CORS permite que se comuniquen, pero no inicia ninguno de los dos.
 
 ### ¿Dónde están los endpoints de productos? ¿Cómo cambio una URL?
 
-Están en `src/main/java/com/vetsanmarcos/controller/ProductoController.java`. La ruta base se define con `@RequestMapping("/api/productos")`; las rutas y métodos se completan con anotaciones:
+Están en `src/main/java/com/vetsanmarcos/controller/ProductoController.java`. La ruta base se define con `@RequestMapping("/api/v1/productos")`; las rutas y métodos se completan con anotaciones:
 
 | Operación | Endpoint | Acceso |
 |---|---|---|
-| Listar y filtrar | `GET /api/productos?categoriaId=1&busqueda=perro&precioMax=50000&page=0&size=12` | Público |
-| Ver detalle | `GET /api/productos/{id}` | Público |
-| Crear | `POST /api/productos` | ADMIN |
-| Reemplazar/actualizar | `PUT /api/productos/{id}` | ADMIN |
-| Actualizar stock | `PATCH /api/productos/{id}/stock` | ADMIN o VENDEDOR |
-| Desactivar | `DELETE /api/productos/{id}` | ADMIN |
+| Listar y filtrar | `GET /api/v1/productos?categoriaId=1&busqueda=perro&precioMax=50000&page=0&size=12` | Público |
+| Ver detalle | `GET /api/v1/productos/{id}` | Público |
+| Crear | `POST /api/v1/productos` | ADMIN |
+| Reemplazar/actualizar | `PUT /api/v1/productos/{id}` | ADMIN |
+| Actualizar stock | `PATCH /api/v1/productos/{id}/stock` | ADMIN o VENDEDOR |
+| Desactivar | `DELETE /api/v1/productos/{id}` | ADMIN |
 
 Para cambiar la URL, modifica el `@RequestMapping` (base) o la anotación del método (`@GetMapping`, `@PostMapping`, etc.). Luego actualiza la llamada equivalente del frontend en `VetSanMarcos/src/api/catalogo.ts`; sus peticiones usan la URL base definida en `src/config.ts`.
 
@@ -291,4 +291,4 @@ Para crear o actualizar un producto, el backend exige un precio mayor que cero: 
 
 En el checkout, el frontend **no envía el precio**: `VetSanMarcos/src/api/ordenes.ts` manda el identificador y la cantidad. `service/BoletaService.java` consulta el precio guardado del producto, aplica el descuento y calcula el total en el servidor. Así el cliente no puede cambiar el precio de la compra manipulando la petición.
 
-Si la demostración requiere que todos los productos tengan el mismo precio, se deben actualizar sus registros con ese mismo valor positivo usando la pantalla administrativa o `PUT /api/productos/{id}` con un usuario ADMIN. El precio que se guarda se asigna en el método `mapear` de `ProductoController.java`; `DataLoader.java` solo crea datos iniciales cuando la base está vacía, no cambia los precios de productos ya existentes. Esta guía describe cómo hacerlo, pero no modifica los precios ni los datos actuales de la base.
+Si la demostración requiere que todos los productos tengan el mismo precio, se deben actualizar sus registros con ese mismo valor positivo usando la pantalla administrativa o `PUT /api/v1/productos/{id}` con un usuario ADMIN. El precio que se guarda se asigna en el método `mapear` de `ProductoController.java`; `DataLoader.java` solo crea datos iniciales cuando la base está vacía, no cambia los precios de productos ya existentes. Esta guía describe cómo hacerlo, pero no modifica los precios ni los datos actuales de la base.

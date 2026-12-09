@@ -4,39 +4,39 @@ Este documento relaciona los indicadores de evaluación con la implementación y
 
 ## IE3.1.1 — Backend, base de datos y modelos (8%)
 
-El backend usa Java 17 y Spring Boot 3.2. JPA/Hibernate conecta con MySQL; `application.properties` configura la URL, el usuario, el driver y `spring.jpa.hibernate.ddl-auto=update`. El esquema representa el negocio mediante `Usuario`, `Categoria`, `Producto`, `Orden`, `DetalleOrden` y `RefreshToken`, con claves y relaciones JPA. La lógica de compra reside en `OrdenService`: obtiene los precios desde la base, valida disponibilidad, calcula el total y registra la orden y sus detalles dentro de una transacción. Las filas de productos se bloquean al validar y actualizar el stock.
+El backend usa Java 17 y Spring Boot 3.5.0. JPA/Hibernate conecta con MariaDB/MySQL; `application.properties` configura la URL, el usuario, el driver y `spring.jpa.hibernate.ddl-auto=update`. El esquema representa el negocio mediante `Usuario`, `Categoria`, `Producto`, `Boleta`, `DetalleBoleta` y `RefreshToken`, con claves y relaciones JPA. La lógica de compra reside en `BoletaService`: obtiene los precios desde la base, valida disponibilidad, calcula el total y registra la boleta y sus detalles dentro de una transacción.
 
-**Evidencia:** `src/main/resources/application.properties`, `src/main/java/com/vetsanmarcos/entity/`, `src/main/java/com/vetsanmarcos/service/OrdenService.java`.
+**Evidencia:** `pom.xml`, `src/main/resources/application.properties`, `src/main/java/com/vetsanmarcos/entity/`, `src/main/java/com/vetsanmarcos/service/BoletaService.java`.
 
 ## IE3.1.2 — Descripción del backend y el modelo (12%)
 
-La aplicación separa responsabilidades en entidades, repositorios, servicios, controladores, DTO y manejo de excepciones. El usuario autenticado se relaciona con sus órdenes; cada orden tiene sus detalles, y cada detalle referencia un producto. Los datos de prueba iniciales se cargan solo cuando la tabla de usuarios está vacía (`DataLoader`), por lo que un reinicio no vuelve a sembrar ni reemplaza operaciones existentes.
+La aplicación separa responsabilidades en entidades, repositorios, servicios, controladores, DTO y manejo de excepciones. El usuario autenticado se relaciona con sus boletas; cada boleta tiene sus detalles, y cada detalle referencia un producto. Los datos de prueba iniciales se cargan solo cuando la tabla de usuarios está vacía (`DataLoader`).
 
 **Evidencia:** estructura `src/main/java/com/vetsanmarcos/`; modelo documentado en `docs/ERS.md`; persistencia probada tras reiniciar en `docs/PRUEBAS_INTEGRACION.md`.
 
 ## IE3.2.1 — API REST y Swagger (8%)
 
-Los controladores exponen operaciones JSON para autenticación, productos, categorías, usuarios, órdenes y reportes. Hay operaciones GET, POST, PUT, PATCH y DELETE según el recurso y sus reglas de negocio. Se aplican códigos HTTP como 200, 201, 204, 400, 401, 403, 404, 409 y 423. La especificación OpenAPI está disponible en `/v3/api-docs` y Swagger UI en `http://localhost:8080/swagger-ui.html`.
+Los controladores exponen operaciones JSON para autenticación, productos, categorías, usuarios, compras y reportes bajo `/api/v1`. Hay operaciones GET, POST, PUT, PATCH y DELETE según el recurso y sus reglas de negocio. La especificación OpenAPI está disponible en `/v3/api-docs` y Swagger UI en `http://localhost:8080/swagger-ui.html`.
 
 **Evidencia:** controladores en `src/main/java/com/vetsanmarcos/controller/`; prueba `swaggerPublicaLosEndpointsRest` en `ApiIntegrationTest`.
 
 ## IE3.2.3 — Explicación de CRUD y documentación (12%)
 
-Spring MVC enlaza cada ruta y método HTTP con su controlador; los controladores delegan reglas y persistencia a servicios y repositorios Spring Data JPA. DTO con Bean Validation valida solicitudes antes de ejecutar la lógica. Las anotaciones OpenAPI describen las operaciones para explorarlas y probarlas en Swagger. Las pruebas de integración cubren el CRUD de productos, categorías y usuarios, además de reglas como desactivar registros con historial asociado.
+Spring MVC enlaza cada ruta y método HTTP con su controlador; productos y compras delegan la lógica a servicios y repositorios Spring Data JPA. Los DTO con Bean Validation validan solicitudes antes de ejecutar la lógica. Las anotaciones OpenAPI describen las operaciones para explorarlas y probarlas en Swagger.
 
-**Evidencia:** `docs/DOCUMENTACION_APIS.md`, `docs/DOCUMENTACION_APIS_TABLA.md`, `docs/PRUEBAS_INTEGRACION.md`.
+**Evidencia:** `GUIA_TECNICA_PROFESOR.md`, `docs/APIS_INTEGRACION.md`, `docs/PRUEBAS_INTEGRACION.md`.
 
 ## IE3.2.2 — Integración frontend-backend (6%)
 
-React usa Axios (`VetSanMarcos/src/api/cliente.ts`) con `VITE_API_URL` como dirección configurable. El catálogo y las operaciones administrativas se solicitan al backend; el cliente HTTP adjunta el token a rutas protegidas y envía credenciales para la cookie HttpOnly. Spring Security habilita CORS para los orígenes locales del frontend. En la prueba local, el catálogo respondió HTTP 200 desde el origen `http://localhost:5173`, y login/logout completaron el flujo con cookie.
+React usa Axios (`VetSanMarcos/src/api/cliente.ts`) con `VITE_API_URL` como dirección configurable. El catálogo y las operaciones administrativas se solicitan al backend; el cliente HTTP adjunta el access token a rutas protegidas y envía credenciales para la cookie HttpOnly de renovación. Spring Security habilita CORS para los orígenes locales del frontend.
 
 **Evidencia:** `VetSanMarcos/src/config.ts`, `VetSanMarcos/src/api/`, `src/main/java/com/vetsanmarcos/config/SecurityConfig.java`.
 
 ## IE3.2.4 — Justificación del flujo de datos (10%)
 
-El navegador usa la API como fuente de verdad para catálogo, usuarios y compras, evitando duplicar persistencia de negocio en el cliente. Para confirmar una compra envía identificadores y cantidades; el backend vuelve a calcular precios y total desde MySQL, valida el stock y asocia la orden al usuario obtenido del JWT. La respuesta se usa para mostrar el detalle de compra y el historial se vuelve a consultar al backend. Así se centralizan reglas de negocio, inventario y autorización.
+El navegador usa la API como fuente de verdad para catálogo, usuarios y compras; el carrito persiste solo IDs y cantidades. Para confirmar una compra envía identificadores y cantidades; el backend vuelve a calcular precios y total desde MariaDB/MySQL, valida el stock y asocia la boleta al usuario obtenido del JWT. La respuesta se usa para mostrar el detalle de compra y el historial se vuelve a consultar al backend.
 
-**Evidencia:** `OrdenService.crear`, `OrdenController`, `VetSanMarcos/src/api/ordenes.ts`, prueba de compra e historial en `ApiIntegrationTest`.
+**Evidencia:** `BoletaService.crear`, `BoletaController`, `VetSanMarcos/src/api/ordenes.ts`.
 
 ## IE3.3.1 — Autenticación, roles y JWT (6%)
 
@@ -52,15 +52,15 @@ El access token tiene vigencia limitada. El refresh token aleatorio se guarda co
 
 ## IE3.3.2 — Sesión segura en frontend (6%)
 
-`AuthContext` mantiene el estado del usuario y el access token en memoria. Al cargar la aplicación intenta restaurar la sesión mediante la cookie HttpOnly y `POST /auth/refresh`; Axios envía credenciales y comparte una renovación simultánea. Al cerrar sesión, llama al backend para revocar el refresh token y limpia el estado local.
+`AuthContext` mantiene el estado del usuario y el access token en `localStorage`. Al cargar la aplicación valida la sesión con el access token y, si expiró o falta, intenta renovarlo mediante la cookie HttpOnly y `POST /api/v1/auth/refresh`. Axios comparte una renovación simultánea. Al cerrar sesión, llama al backend para revocar el refresh token y limpia el estado local.
 
 **Evidencia:** `VetSanMarcos/src/context/AuthContext.tsx`, `VetSanMarcos/src/api/cliente.ts`, `VetSanMarcos/src/api/auth.ts`.
 
 ## IE3.3.5 — Explicación de gestión de sesiones (8%)
 
-El access token no se guarda en LocalStorage. La cookie HttpOnly no es accesible desde JavaScript; al recargar, el frontend pide un access token nuevo al backend. Si el refresh falla o el usuario cierra sesión, se limpia la autenticación. La cookie requiere usar el mismo host local (`localhost`) para frontend y API durante el desarrollo.
+El access token se guarda en `localStorage` como `vetsanmarcos:accessToken`, según la configuración solicitada para el proyecto. El refresh token no es accesible desde JavaScript: viaja en una cookie HttpOnly y su hash queda en la base de datos. Al recargar se valida el access token y, si expiró, se renueva; si el refresh falla o el usuario cierra sesión, se limpia la autenticación.
 
-**Evidencia:** restauración en `AuthContext`, cookie en `AuthController`, pruebas `refreshRotaElTokenYElAnteriorQuedaInvalido` y `logoutRevocaElRefreshToken`.
+**Evidencia:** restauración en `AuthContext`, cliente Axios en `VetSanMarcos/src/api/cliente.ts`, cookie en `AuthController`.
 
 ## IE3.3.3 — Restricciones de acceso frontend (6%)
 
@@ -86,7 +86,7 @@ Las restricciones de interfaz mejoran la navegación y evitan ofrecer acciones q
 3. Crear una compra, abrir su boleta y consultar el historial del cliente.
 4. Mostrar en Swagger un endpoint, su JSON y sus códigos de respuesta.
 5. Iniciar como ADMIN, gestionar un recurso y abrir los reportes.
-6. Mostrar en MySQL `ordenes`, `detalle_orden` y el cambio de stock.
+6. Mostrar en MariaDB/MySQL las tablas de boletas y detalles, y el cambio de stock.
 7. Reiniciar el backend y volver a consultar el historial para demostrar persistencia.
 
 Las cuentas de demostración están documentadas en los README. En una exposición, no revelar secretos ni usar credenciales reales.
