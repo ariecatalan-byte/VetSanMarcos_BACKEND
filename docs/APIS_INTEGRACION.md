@@ -10,7 +10,7 @@ React + Axios -> Controller -> Service -> Repository/JPA -> MariaDB/MySQL
 
 - **Frontend:** React 19, TypeScript y Vite. La URL base se configura con `VITE_API_URL`; por defecto es `http://localhost:8080/api/v1`.
 - **Backend:** Java 17 y Spring Boot 3.5.0. Las entidades, controladores, servicios, repositorios y DTO se encuentran bajo `src/main/java/com/vetsanmarcos/`.
-- **Base de datos:** MariaDB/MySQL de XAMPP, por defecto `localhost:3306/vetsanmarcos`. La conexión se configura en `src/main/resources/application.properties` y puede personalizarse con `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+- **Base de datos:** MariaDB/MySQL de XAMPP, por defecto `localhost:3306/vetsanmarcos`. Flyway crea el esquema inicial desde `src/main/resources/db/migration/`; la conexión se configura en `src/main/resources/application.properties` y puede personalizarse con `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 - **Modelo principal:** `Usuario`, `Categoria`, `Producto`, `Boleta`, `DetalleBoleta` y `RefreshToken`. Las compras tienen detalles vinculados a productos y al usuario autenticado.
 
 ## Endpoints vigentes
@@ -19,6 +19,7 @@ Todas las respuestas usan JSON salvo respuestas `204 No Content`. Los permisos e
 
 | Recurso | Métodos y rutas | Acceso |
 |---|---|---|
+| Salud | `GET /api/v1/health` | Público; responde `{"status":"ok"}` |
 | Autenticación | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`; `GET /api/v1/auth/me` | Login, registro, refresh y logout son públicos a nivel de bearer; `/me` requiere JWT. Refresh/logout usan cookie HttpOnly |
 | Productos | `GET/POST /api/v1/productos`, `GET/PUT/DELETE /api/v1/productos/{id}`, `PATCH /api/v1/productos/{id}/stock` | Lectura pública; escritura según rol |
 | Categorías | `GET/POST /api/v1/categorias`, `GET/PUT/DELETE /api/v1/categorias/{id}` | Lectura pública; escritura según rol |
@@ -73,4 +74,4 @@ npm.cmd test
 npm.cmd run build
 ```
 
-La suite frontend ejecuta Jasmine/Karma y la suite backend ejecuta las pruebas JUnit existentes. Estas pruebas no sustituyen una comprobación manual de conexión a MariaDB/XAMPP: esa verificación requiere que el servicio de base de datos esté disponible y configurado.
+La suite frontend ejecuta 7 pruebas Jasmine/Karma. La suite backend ejecuta 6 pruebas JUnit: 3 unitarias y 3 de integración con H2/Flyway, incluyendo login, alta de producto como ADMIN, rechazo para CLIENTE y health. Estas pruebas no sustituyen una comprobación manual de conexión a MariaDB/XAMPP: esa verificación requiere que el servicio de base de datos esté disponible y configurado.

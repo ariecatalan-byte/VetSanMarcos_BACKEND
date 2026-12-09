@@ -64,6 +64,7 @@ Ejemplos principales:
 
 | Área | Archivo | Base y métodos |
 |---|---|---|
+| Salud de API | `src/main/java/com/vetsanmarcos/controller/HealthController.java` | `GET /api/v1/health`, público; responde `{"status":"ok"}` |
 | Login y registro | `src/main/java/com/vetsanmarcos/controller/AuthController.java` | `/api/v1/auth`: POST login, refresh, register; GET me |
 | Productos | `src/main/java/com/vetsanmarcos/controller/ProductoController.java` | `/api/v1/productos`: GET, POST, PUT, PATCH, DELETE |
 | Categorías | `src/main/java/com/vetsanmarcos/controller/CategoriaController.java` | `/api/v1/categorias`: GET, POST, PUT, DELETE |
@@ -208,6 +209,7 @@ MariaDB/MySQL con XAMPP:
 
 - Spring Boot 3.5.0 y Java 17 están configurados en `pom.xml`.
 - `src/main/resources/application.properties` usa el driver MariaDB y por defecto conecta a `localhost:3306/vetsanmarcos`, usuario `root` y contraseña vacía.
+- Flyway aplica `src/main/resources/db/migration/V1__crear_esquema_inicial.sql`; en bases existentes la migración es idempotente y se conserva `ddl-auto=update` para evitar cambios destructivos.
 - `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` permiten personalizar la conexión sin modificar el código.
 - `src/main/resources/application-mysql.properties` permite activar la configuración alternativa con `mvn '-Dspring-boot.run.profiles=mysql' spring-boot:run`.
 
@@ -219,7 +221,7 @@ H2 persistente sigue disponible para pruebas:
 
 ## 11. Verificación y pendientes de entorno
 
-- Backend: `mvn clean test` compila y ejecuta 3 pruebas del cálculo de precios, stock y pagos rechazados.
+- Backend: `.\mvnw.cmd test` ejecuta 6 pruebas: 3 unitarias de compras y 3 de integración con H2/Flyway. Una comprueba que ADMIN crea productos (201), CLIENTE recibe 403 y la API de salud es pública.
 - Frontend: `npm.cmd run build` valida TypeScript y genera el bundle de producción.
 - Pruebas HTTP locales: Swagger respondió 200; login y `/auth/me` funcionaron; se probaron dos rotaciones seguidas del refresh token, logout (204), JWT inválido (401) y refresh revocado (401).
 - El backend permanece ejecutándose localmente en `http://localhost:8080` con H2 persistente.

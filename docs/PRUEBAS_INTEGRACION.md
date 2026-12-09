@@ -1,12 +1,12 @@
 # Pruebas de integración del backend
 
-> **Versión actual:** La suite vigente ejecutada contiene 3 pruebas unitarias de `BoletaService`. No existe actualmente `ApiIntegrationTest.java`, por lo que no deben citarse 21 pruebas HTTP automatizadas como aprobadas sin ejecutar esa clase. Las comprobaciones HTTP y visuales verificadas se resumen abajo.
+> **Versión actual:** La suite vigente ejecuta 6 pruebas: 3 unitarias de `BoletaService` y 3 de integración con Spring Boot, MockMvc, H2 y Flyway. Incluye la creación de producto con ADMIN, el rechazo para CLIENTE y la ruta pública de salud. La tabla de escenarios al final de esta sección contiene pruebas planificadas que aún no están automatizadas.
 
 Ejecutar desde la raíz del backend con `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux).
 
-## Escenarios de integración propuestos (pendientes de automatización)
+## Matriz de escenarios de integración (cobertura parcial)
 
-La tabla siguiente es una lista de escenarios esperados, no el inventario de métodos presentes en la suite actual. La suite automatizada vigente contiene solo las 3 pruebas unitarias de `BoletaService` indicadas abajo.
+La lista siguiente conserva escenarios del plan original. Actualmente están automatizados el alta de producto como administrador, la denegación para cliente y el endpoint de salud; los demás requieren pruebas automatizadas o ejecución manual.
 
 | # | Escenario | Verifica |
 |---|---|---|
@@ -34,11 +34,11 @@ La tabla siguiente es una lista de escenarios esperados, no el inventario de mé
 
 ## Resultado de la última ejecución
 
-`.\mvnw.cmd test` — **3 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas.**
+`.\mvnw.cmd test` — **6 pruebas ejecutadas, 0 fallos, 0 errores, 0 omitidas:** 3 unitarias y 3 de integración.
 
-Archivo: `target/surefire-reports/com.vetsanmarcos.service.BoletaServiceTest.txt`.
+Archivos: `target/surefire-reports/com.vetsanmarcos.service.BoletaServiceTest.txt` y `target/surefire-reports/com.vetsanmarcos.controller.ProductoAutorizacionIntegrationTest.txt`.
 
-Las pruebas unitarias no demuestran por sí solas seguridad HTTP, JWT, CORS, Swagger ni persistencia MySQL. Esas verificaciones deben realizarse mediante integración HTTP/manual.
+Las pruebas de integración verifican login, firma JWT, permisos de creación y estado HTTP en H2. No demuestran por sí solas CORS, Swagger ni persistencia MariaDB/XAMPP; esas verificaciones requieren comprobación HTTP/manual con la base configurada.
 
 ## Comprobaciones HTTP registradas manualmente
 

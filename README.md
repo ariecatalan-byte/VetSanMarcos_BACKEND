@@ -7,6 +7,7 @@ Backend completo para **DSY1104 Evaluación Parcial 3**.
 - Java 17+
 - Maven 3.8+
 - Spring Boot 3.5.0 y Java 17
+- Flyway para versionar el esquema de base de datos
 - MariaDB de XAMPP por defecto; compatible con MySQL mediante el driver MariaDB
 - Rutas REST versionadas bajo `/api/v1`, con Swagger en `/swagger-ui.html`
 
@@ -51,6 +52,7 @@ npm run dev
 | POST | /api/v1/auth/logout | JWT | Cierra sesión |
 | POST | /api/v1/auth/register | Pública | Registro CLIENTE e inicio de sesión |
 | GET | /api/v1/auth/me | JWT | Usuario actual |
+| GET | /api/v1/health | Pública | Estado de disponibilidad de la API |
 | GET/POST/PUT/PATCH/DELETE | /api/v1/productos | Lectura pública | Catálogo y CRUD protegido |
 | GET/POST/PUT/DELETE | /api/v1/categorias | Lectura pública | Categorías y CRUD protegido |
 | GET/POST/PUT/PATCH/DELETE | /api/v1/usuarios | JWT/ADMIN | Usuarios; perfil propio y alta según rol |
@@ -67,9 +69,17 @@ npm run dev
   producción. En desarrollo, si falta, se usa la clave persistente local
   `data/jwt-secret.key` (excluida de Git).
 
+## Migraciones de base de datos
+
+Flyway aplica el esquema inicial desde `src/main/resources/db/migration/V1__crear_esquema_inicial.sql`.
+En una base nueva crea las tablas de usuarios, categorías, productos, boletas, detalles y refresh tokens.
+En una base existente se crea un baseline y la migración usa `CREATE TABLE IF NOT EXISTS`; se conserva
+`spring.jpa.hibernate.ddl-auto=update` para compatibilidad con los esquemas locales ya existentes.
+Las modificaciones futuras del esquema deben agregarse como nuevas migraciones `V2__...sql`, `V3__...sql`, etc.
+
 ## Verificación
 
-- `mvn clean test`: compilación y pruebas de compra aprobadas.
+- `.\mvnw.cmd test`: 6 pruebas; incluye creación de producto con ADMIN (201), rechazo para CLIENTE (403), endpoint de salud y lógica de compra.
 - `npm.cmd run build` y `npm.cmd test` en el frontend: TypeScript/bundle y Jasmine/Karma.
 - Verificación HTTP local: Swagger y login respondieron; se comprobó la rotación
   repetida del refresh token, logout (204), JWT inválido (401) y refresh revocado (401).

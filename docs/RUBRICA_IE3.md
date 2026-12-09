@@ -4,9 +4,9 @@ Este documento relaciona los indicadores de evaluación con la implementación y
 
 ## IE3.1.1 — Backend, base de datos y modelos (8%)
 
-El backend usa Java 17 y Spring Boot 3.5.0. JPA/Hibernate conecta con MariaDB/MySQL; `application.properties` configura la URL, el usuario, el driver y `spring.jpa.hibernate.ddl-auto=update`. El esquema representa el negocio mediante `Usuario`, `Categoria`, `Producto`, `Boleta`, `DetalleBoleta` y `RefreshToken`, con claves y relaciones JPA. La lógica de compra reside en `BoletaService`: obtiene los precios desde la base, valida disponibilidad, calcula el total y registra la boleta y sus detalles dentro de una transacción.
+El backend usa Java 17 y Spring Boot 3.5.0. JPA/Hibernate conecta con MariaDB/MySQL; Flyway aplica el esquema inicial versionado y `application.properties` configura la URL, el usuario, el driver y el modo de compatibilidad de JPA. El esquema representa el negocio mediante `Usuario`, `Categoria`, `Producto`, `Boleta`, `DetalleBoleta` y `RefreshToken`, con claves y relaciones JPA. La lógica de compra reside en `BoletaService`: obtiene los precios desde la base, valida disponibilidad, calcula el total y registra la boleta y sus detalles dentro de una transacción.
 
-**Evidencia:** `pom.xml`, `src/main/resources/application.properties`, `src/main/java/com/vetsanmarcos/entity/`, `src/main/java/com/vetsanmarcos/service/BoletaService.java`.
+**Evidencia:** `pom.xml`, `src/main/resources/application.properties`, `src/main/resources/db/migration/`, `src/main/java/com/vetsanmarcos/entity/`, `src/main/java/com/vetsanmarcos/service/BoletaService.java`.
 
 ## IE3.1.2 — Descripción del backend y el modelo (12%)
 
@@ -18,7 +18,7 @@ La aplicación separa responsabilidades en entidades, repositorios, servicios, c
 
 Los controladores exponen operaciones JSON para autenticación, productos, categorías, usuarios, compras y reportes bajo `/api/v1`. Hay operaciones GET, POST, PUT, PATCH y DELETE según el recurso y sus reglas de negocio. La especificación OpenAPI está disponible en `/v3/api-docs` y Swagger UI en `http://localhost:8080/swagger-ui.html`.
 
-**Evidencia:** controladores en `src/main/java/com/vetsanmarcos/controller/`; prueba `swaggerPublicaLosEndpointsRest` en `ApiIntegrationTest`.
+**Evidencia:** controladores en `src/main/java/com/vetsanmarcos/controller/`; Swagger UI y OpenAPI en `http://localhost:8080/swagger-ui.html` y `/v3/api-docs`.
 
 ## IE3.2.3 — Explicación de CRUD y documentación (12%)
 
@@ -42,7 +42,7 @@ El navegador usa la API como fuente de verdad para catálogo, usuarios y compras
 
 Spring Security autentica las credenciales contra usuarios persistidos; BCrypt se usa para contraseñas y JWT firmado identifica al usuario. Los roles ADMIN, VENDEDOR y CLIENTE se verifican en endpoints mediante `@PreAuthorize`, además de los filtros de seguridad. Las compras y el historial toman el usuario del contexto autenticado, no de un identificador confiado al navegador.
 
-**Evidencia:** `SecurityConfig.java`, `JwtService.java`, `AuthService.java`, anotaciones de los controladores y pruebas de roles/401/403 en `ApiIntegrationTest`.
+**Evidencia:** `SecurityConfig.java`, `JwtService.java`, `AuthService.java`, anotaciones de los controladores y `src/test/java/com/vetsanmarcos/controller/ProductoAutorizacionIntegrationTest.java`.
 
 ## IE3.3.4 — Descripción de autenticación segura (10%)
 
@@ -66,13 +66,13 @@ El access token se guarda en `localStorage` como `vetsanmarcos:accessToken`, seg
 
 Las rutas protegidas verifican sesión y rol antes de mostrar vistas privadas. Menús, botones y acciones se presentan según los permisos del usuario. Esto complementa, pero no sustituye, las comprobaciones del backend: los controladores y métodos de servicio restringen de nuevo los recursos. Se prueban accesos sin token, con token y con diferentes roles.
 
-**Evidencia:** `VetSanMarcos/src/components/`, `VetSanMarcos/src/utils/permisos.ts`, `SecurityConfig.java`, `@PreAuthorize` y `ApiIntegrationTest`.
+**Evidencia:** `VetSanMarcos/src/components/`, `VetSanMarcos/src/utils/permisos.ts`, `SecurityConfig.java`, `@PreAuthorize` y pruebas de autorización en `ProductoAutorizacionIntegrationTest`.
 
 ## IE3.3.6 — Explicación de restricciones por permisos (6%)
 
 Las restricciones de interfaz mejoran la navegación y evitan ofrecer acciones que el rol no puede realizar. La seguridad efectiva se aplica en el backend para que escribir directamente una URL o llamar la API fuera de la interfaz tampoco permita saltarse permisos. Por ejemplo, solo ADMIN puede gestionar usuarios y consultar reportes globales; un cliente solo puede consultar su propio historial.
 
-**Evidencia:** `VetSanMarcos/src/components/layout/RutaProtegida.tsx`, `VetSanMarcos/src/utils/permisos.ts`, `UsuarioController.java`, `ReporteController.java`, `OrdenService.obtener`.
+**Evidencia:** `VetSanMarcos/src/components/layout/RutaProtegida.tsx`, `VetSanMarcos/src/utils/permisos.ts`, `UsuarioController.java`, `ReportesController.java`, `BoletaController.java`.
 
 ## Repositorios
 
